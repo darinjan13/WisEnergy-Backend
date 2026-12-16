@@ -45,7 +45,6 @@ app.include_router(devices.router)
 app.include_router(reviews.router)
 app.include_router(feedback.router)
 app.include_router(auth.router)
-app.include_router(recommendations.router)
 app.include_router(notifications.router)
 app.include_router(predictions.router)
 app.include_router(rates.router)
@@ -83,3 +82,20 @@ scheduler.add_job(
 scheduler.add_job(
     backfill_monthly_totals, "cron", hour=2, minute=30, timezone=PH_TZ
 )
+
+# Backfill runs once on startup and then on a cron schedule
+@app.on_event("startup")
+async def run_backfill_on_startup():
+    print("[BACKFILL] Running initial backfill on backend startup...")
+    try:
+        backfill_rates()
+        print("[BACKFILL] Rates backfill complete on startup.")
+    except Exception as e:
+        print(f"[BACKFILL] Rates backfill failed on startup: {e}")
+    try:
+        backfill_monthly_totals()
+        print("[BACKFILL] Monthly totals backfill complete on startup.")
+    except Exception as e:
+        print(f"[BACKFILL] Monthly totals backfill failed on startup: {e}")
+
+scheduler.start()
